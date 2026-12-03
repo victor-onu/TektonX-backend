@@ -1,0 +1,62 @@
+# Runs on the VPS from /opt/tektonx. The deploy workflow copies this file and
+# caddy/Caddyfile there on every push, so edit them here, never on the server.
+# Secrets live only on the server in prod.env and dev.env (see deploy/README.md).
+
+services:
+  api:
+    image: ghcr.io/victor-onu/tektonx-backend:main
+    restart: unless-stopped
+    env_file: prod.env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    volumes:
+      # Certificates are written to disk; a volume keeps them across deploys.
+      - uploads-prod:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    mem_limit: 1g
+
+  api-dev:
+    image: ghcr.io/victor-onu/tektonx-backend:dev
+    restart: unless-stopped
+    env_file: dev.env
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+    volumes:
+      - uploads-dev:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    mem_limit: 768m
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # A folder, not the single file: a replaced file would leave the
+      # container reading the old copy.
+      - ./caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - api-dev
+
+volumes:
+  uploads-prod:
+  uploads-dev:
+  caddy-data:
+  caddy-config:

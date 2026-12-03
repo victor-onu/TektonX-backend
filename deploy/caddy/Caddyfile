@@ -1,0 +1,11 @@
+# Caddy gets and renews the HTTPS certificates itself once DNS points here.
+
+api.tektonxlabs.com {
+	encode gzip
+	reverse_proxy api:3000
+}
+
+api-dev.tektonxlabs.com {
+	encode gzip
+	reverse_proxy api-dev:3000
+}

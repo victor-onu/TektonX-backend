@@ -41,3 +41,6 @@ lerna-debug.log*
 
 # Uploads
 /uploads
+
+# VPS secrets, in case they are ever created beside the compose file
+deploy/*.env
